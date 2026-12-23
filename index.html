@@ -1,0 +1,44 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IDIOTHUB // Admin Console</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="topbar">
+        <span>💀 IDIOTHUB</span>
+        <span class="status">● SYSTEM ONLINE</span>
+    </div>
+
+    <main>
+        <header>
+            <h1>IDIOTHUB</h1>
+            <p>THE MOST USELESS ADMIN CONSOLE EVER.</p>
+        </header>
+
+        <div class="terminal" id="terminal">
+            <div class="welcome">
+                IDIOTHUB TERMINAL v1.0<br>
+                Type <b>help</b> to see available commands.<br>
+                ----------------------------------------
+            </div>
+        </div>
+
+        <div class="input-area">
+            <span>root@idiothub:~$</span>
+            <input id="command" autofocus autocomplete="off"
+                placeholder="Enter command...">
+            <button onclick="runCommand()">RUN</button>
+        </div>
+
+        <div class="footer">
+            IDIOTHUB © 2026 | 100% UNNECESSARY
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
