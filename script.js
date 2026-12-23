@@ -3,13 +3,14 @@ const terminal = document.getElementById("terminal");
 const input = document.getElementById("command");
 
 let spamTimer = null;
-let spamCount = 0;
+let loopTimer = null;
 let history = [];
 let historyIndex = 0;
+let customCommands = {};
+let aliases = {};
 let chaos = false;
-let countdownTimer = null;
 
-const emojis = ["💀","😭","🔥","✨️","🗿","💅","👀","🤡","🤑","🦆","🍌","🚽","😭","👽","🧌"];
+const emojis = ["💀","😭","🔥","✨️","🗿","💅","👀","🤡","🤑","🦆","🍌","🚽"];
 
 function print(value, type = "") {
     const line = document.createElement("div");
@@ -18,23 +19,19 @@ function print(value, type = "") {
     terminal.appendChild(line);
     terminal.scrollTop = terminal.scrollHeight;
 
-    while (terminal.children.length > 500) {
-        terminal.firstChild.remove();
-    }
+    while (terminal.children.length > 500) terminal.firstChild.remove();
 }
 
 function randomEmoji() {
     return emojis[Math.floor(Math.random() * emojis.length)];
 }
 
-function spamEmotes(amount = 12) {
-    if (spamTimer) return print("SPAM ALREADY RUNNING!");
-
+function spamEmotes() {
+    if (spamTimer) return print("SPAM ALREADY ACTIVE!");
     spamTimer = setInterval(() => {
-        print(Array.from({length: amount}, randomEmoji).join(" "));
+        print(Array.from({length:12}, randomEmoji).join(" "));
     }, 120);
-
-    print("EMOTE SPAM ACTIVATED 💀", "success");
+    print("EMOTE SPAM ACTIVATED!");
 }
 
 function stopSpam() {
@@ -43,80 +40,53 @@ function stopSpam() {
     print("SPAM STOPPED.");
 }
 
-function screenReset() {
-    document.body.style.filter = "none";
-    document.body.style.transform = "none";
-    document.body.style.background = "#080808";
-    document.body.style.color = "#00ff88";
-}
-
-const simple = {
+const commands = {
     help: () => showHelp(),
-    about: () => print("IDIOTHUB - THE INTERNET'S WORST IDEA."),
-    version: () => print("IDIOTHUB v3.0.0"),
-    status: () => print("SYSTEM ONLINE | IDIOT LEVEL: 999%"),
-    ping: () => print("PONG! 🏓"),
-    hello: () => print("HELLO IDIOT 👀"),
-    hi: () => print("SUP 💀"),
-    whoami: () => print("root@idiothub"),
-    date: () => print(new Date().toString()),
+    clear: () => terminal.innerHTML = "",
+    about: () => print("IDIOTHUB: THE MOST USELESS CONSOLE."),
+    version: () => print("VERSION 4.0"),
+    status: () => print("SYSTEM ONLINE"),
+    ping: () => print("PONG!"),
+    hello: () => print("HELLO IDIOT 💀"),
     time: () => print(new Date().toLocaleTimeString()),
-    random: () => print(Math.random()),
-    dice: () => print("🎲 " + (Math.floor(Math.random()*6)+1)),
-    coinflip: () => print(Math.random() > .5 ? "HEADS" : "TAILS"),
-    joke: () => print("Why is the computer smart? It has no human owner."),
+    date: () => print(new Date().toDateString()),
+    joke: () => print("404: HUMOUR NOT FOUND"),
     meme: () => print("BRO WHAT 💀"),
-    rickroll: () => print("NEVER GONNA GIVE YOU UP 🕺"),
-    dance: () => print("🕺💃🕺💃🕺💃"),
-    cry: () => print("😭".repeat(15)),
-    laugh: () => print("HAHAHAHAHAHA 💀"),
-    bruh: () => print("BRUUUUUUUH"),
-    sus: () => print("ඞ SUS"),
+    rickroll: () => print("NEVER GONNA GIVE YOU UP"),
+    dance: () => print("🕺💃🕺💃🕺"),
     banana: () => print("🍌 BANANA MODE"),
     duck: () => print("🦆 QUACK"),
-    amongus: () => print("ඞ"),
-    skillissue: () => print("SKILL ISSUE"),
-    brain: () => print("BRAIN NOT FOUND"),
+    sus: () => print("ඞ"),
     iq: () => print("IQ: 2"),
+    brain: () => print("BRAIN NOT FOUND"),
     money: () => print("$999999999"),
     rich: () => print("FICTIONALLY RICH 🤑"),
-    poor: () => print("BALANCE: 0"),
-    shop: () => print("SHOP CLOSED."),
-    admin: () => print("SIMULATED ADMIN PANEL"),
-    godmode: () => print("GODMODE ACTIVATED (LOCAL SIMULATION)"),
-    reboot: () => print("REBOOT SIMULATION COMPLETE"),
-    shutdown: () => print("SHUTDOWN SIMULATION ONLY"),
-    restart: () => print("RESTART COMPLETE"),
-    scan: () => print("SCAN COMPLETE. 0 THREATS."),
-    firewall: () => print("FIREWALL ACTIVE"),
+    hack: () => print("ACCESS DENIED."),
+    scan: () => print("SCAN COMPLETE."),
+    firewall: () => print("FIREWALL ACTIVE."),
     matrix: () => print("01001000 01000101 01001100 01010000"),
-    decrypt: () => print("DECRYPTION SIMULATION COMPLETE"),
-    encrypt: () => print("ENCRYPTION SIMULATION COMPLETE"),
-    hack: () => print("ACCESS DENIED 💀"),
-    virus: () => print("FAKE VIRUS DETECTED"),
-    clean: () => print("CLEANING COMPLETE"),
-    gravity: () => print("GRAVITY SIMULATION"),
-    teleport: () => print("WRONG UNIVERSE"),
-    weather: () => print("100% CHANCE OF IDIOTS"),
-    explosion: () => print("💥 BOOOOOOM"),
+    reboot: () => print("REBOOT SIMULATION COMPLETE."),
+    shutdown: () => print("SHUTDOWN SIMULATION ONLY."),
+    explosion: () => print("💥 BOOM!"),
     party: () => print("🎉🎉🎉🎉🎉"),
     spam: () => spamEmotes(),
     stop: () => stopSpam(),
-    normal: () => {
-        screenReset();
-        print("NORMAL MODE RESTORED.");
-    },
     glitch: () => {
         document.body.style.filter = "invert(1)";
         print("GLITCH ACTIVATED");
     },
-    rainbow: () => {
-        document.body.style.animation = "idiotRainbow 2s linear infinite";
-        print("RAINBOW MODE 🌈");
+    normal: () => {
+        document.body.style.filter = "none";
+        document.body.style.transform = "none";
+        print("NORMAL MODE");
     },
     disco: () => {
         document.body.style.filter = "hue-rotate(180deg)";
-        print("DISCO TIME 🪩");
+        print("DISCO MODE 🪩");
+    },
+    rainbow: () => {
+        document.body.style.filter = "hue-rotate(90deg)";
+        print("RAINBOW MODE");
     },
     shake: () => {
         document.body.animate([
@@ -125,167 +95,221 @@ const simple = {
             {transform:"translateX(0)"}
         ], {duration:200,iterations:8});
         print("SHAKE!");
-    },
-    reset: () => {
-        stopSpam();
-        screenReset();
-        chaos = false;
-        print("RESET COMPLETE");
-    },
-    ascii: () => print(`
-  _____ _____ _____ _____
- |_   _|   __|   __|_   _|
-   | | |   __|__   | | |
-   |_| |_____|_____| |_|
-       IDIOTHUB
-    `)
+    }
 };
 
-function showHelp(category = "") {
-    const groups = {
-        system: "help, clear, about, version, status, ping, date, time, whoami, reboot, shutdown, restart",
-        emote: "emote spam, emote stop, emote random, emote bomb, emote tsunami, emoji rain",
-        screen: "screen shake, screen flip, screen rotate, screen blur, screen zoom, screen normal",
-        text: "text spam, uppercase, lowercase, reverse, title, alert",
-        fun: "joke, meme, rickroll, dance, cry, laugh, sus, banana, duck, amongus",
-        chaos: "chaos, glitch, rainbow, disco, explosion, party, background random",
-        admin: "admin, godmode, ban, kick, unban, mute, unmute, warn",
-        dev: "ascii, random, dice, coinflip, matrix, encrypt, decrypt, scan"
-    };
-
-    if (category) {
-        print(groups[category] || "UNKNOWN CATEGORY");
-        return;
-    }
-
+function showHelp() {
     print("=== IDIOTHUB COMMANDS ===");
-    Object.entries(groups).forEach(([name, commands]) => {
-        print("\n[" + name.toUpperCase() + "]\n" + commands);
-    });
-    print("\nUse help system / help emote / help screen etc.");
+    print(Object.keys(commands).join(", "));
+    print("CUSTOM: cmd create, cmd delete, cmd list");
+    print("OTHER: alias, repeat, loop, history, search");
+    print("SECRETS: matrixx, potato, universe");
 }
 
 function execute(raw) {
     const parts = raw.trim().split(/\s+/);
-    const cmd = parts[0].toLowerCase();
+    const cmd = parts[0]?.toLowerCase();
     const args = parts.slice(1);
     const arg = args.join(" ");
 
-    if (cmd === "clear") {
-        terminal.innerHTML = "";
+    if (aliases[cmd]) {
+        return execute(aliases[cmd] + (arg ? " " + arg : ""));
+    }
+
+    if (commands[cmd]) return commands[cmd]();
+
+    if (customCommands[cmd]) {
+        return print(customCommands[cmd]);
+    }
+
+    if (cmd === "cmd" && args[0] === "create") {
+        const name = args[1];
+        const value = args.slice(2).join(" ");
+
+        if (!name || !value) {
+            return print("Usage: cmd create NAME MESSAGE");
+        }
+
+        customCommands[name.toLowerCase()] = value;
+        print("CUSTOM COMMAND CREATED: " + name);
         return;
     }
 
-    if (cmd === "help") return showHelp(args[0]);
-
-    if (simple[cmd]) return simple[cmd]();
-
-    if (cmd === "emote") {
-        const action = args[0];
-
-        if (action === "spam") return spamEmotes();
-        if (action === "stop") return stopSpam();
-
-        if (action === "random") {
-            return print(Array.from({length:20}, randomEmoji).join(" "));
-        }
-
-        if (action === "bomb" || action === "tsunami") {
-            return print(Array.from({length:150}, randomEmoji).join(" "));
-        }
-
-        const amount = Number(action);
-        if (Number.isInteger(amount) && amount > 0) {
-            return print(Array.from({length:Math.min(amount,1000)}, randomEmoji).join(" "));
-        }
+    if (cmd === "cmd" && args[0] === "delete") {
+        const name = args[1]?.toLowerCase();
+        if (customCommands[name]) {
+            delete customCommands[name];
+            print("COMMAND DELETED: " + name);
+        } else print("COMMAND NOT FOUND");
+        return;
     }
 
-    if (cmd === "emoji" && args[0] === "rain") {
-        return spamEmotes(5);
+    if (cmd === "cmd" && args[0] === "list") {
+        print(Object.keys(customCommands).join(", ") || "NO CUSTOM COMMANDS");
+        return;
+    }
+
+    if (cmd === "alias") {
+        if (args[0] === "list") {
+            print(JSON.stringify(aliases, null, 2));
+            return;
+        }
+
+        const name = args[0]?.toLowerCase();
+        const target = args.slice(1).join(" ");
+
+        if (!name || !target) {
+            return print("Usage: alias NAME COMMAND");
+        }
+
+        aliases[name] = target;
+        print("ALIAS CREATED: " + name + " -> " + target);
+        return;
+    }
+
+    if (cmd === "repeat") {
+        const amount = Math.min(100, Math.max(1, Number(args[0]) || 1));
+        const action = args.slice(1).join(" ");
+
+        if (!action) return print("Usage: repeat 10 joke");
+
+        for (let i = 0; i < amount; i++) {
+            print("[" + (i + 1) + "] " + action);
+            execute(action);
+        }
+        return;
+    }
+
+    if (cmd === "loop") {
+        if (args[0] === "stop") {
+            clearInterval(loopTimer);
+            loopTimer = null;
+            print("LOOP STOPPED.");
+            return;
+        }
+
+        const action = args.join(" ");
+        if (!action) return print("Usage: loop joke");
+
+        clearInterval(loopTimer);
+        let count = 0;
+
+        loopTimer = setInterval(() => {
+            if (++count > 100) {
+                clearInterval(loopTimer);
+                loopTimer = null;
+                print("LOOP LIMIT REACHED.");
+                return;
+            }
+            execute(action);
+        }, 1000);
+
+        print("LOOP STARTED.");
+        return;
+    }
+
+    if (cmd === "history") {
+        history.forEach((item, i) => print((i + 1) + ". " + item));
+        return;
+    }
+
+    if (cmd === "search") {
+        const found = Object.keys(commands).filter(x =>
+            x.includes(args.join(" ").toLowerCase())
+        );
+        print(found.join(", ") || "NO RESULTS");
+        return;
+    }
+
+    if (cmd === "random" && args[0] === "command") {
+        const keys = Object.keys(commands);
+        const selected = keys[Math.floor(Math.random() * keys.length)];
+        print("RANDOM COMMAND: " + selected);
+        execute(selected);
+        return;
+    }
+
+    // SECRET COMMANDS
+    if (cmd === "matrixx") {
+        print("01010101 01010000 01010011 01001001 01001100");
+        print("THE MATRIX KNOWS YOU.");
+        return;
+    }
+
+    if (cmd === "potato") {
+        print("🥔 THE POTATO HAS AWAKENED.");
+        return;
+    }
+
+    if (cmd === "universe") {
+        print("🌌 UNIVERSE NOT FOUND.");
+        return;
     }
 
     if (cmd === "text") {
         if (args[0] === "spam") {
             const message = args.slice(1).join(" ") || "IDIOTHUB";
-            for (let i=0; i<30; i++) print(message);
+            for (let i = 0; i < 30; i++) print(message);
             return;
+        }
+    }
+
+    if (cmd === "emote") {
+        if (args[0] === "spam") return spamEmotes();
+        if (args[0] === "stop") return stopSpam();
+
+        if (args[0] === "random") {
+            return print(Array.from({length:20}, randomEmoji).join(" "));
+        }
+
+        if (args[0] === "bomb" || args[0] === "tsunami") {
+            return print(Array.from({length:150}, randomEmoji).join(" "));
+        }
+
+        const amount = Number(args[0]);
+        if (Number.isInteger(amount) && amount > 0) {
+            return print(Array.from({length:Math.min(amount,1000)}, randomEmoji).join(" "));
         }
     }
 
     if (cmd === "uppercase") return print(arg.toUpperCase());
     if (cmd === "lowercase") return print(arg.toLowerCase());
     if (cmd === "reverse") return print([...arg].reverse().join(""));
-    if (cmd === "title") {
-        document.title = arg || "IDIOTHUB";
-        return print("TITLE UPDATED.");
-    }
 
-    if (cmd === "alert") {
-        alert(arg || "IDIOTHUB ALERT 💀");
-        return print("ALERT CLOSED.");
+    if (cmd === "background") {
+        const colors = ["red","blue","purple","pink","black","orange"];
+        document.body.style.background =
+            args[0] === "random"
+                ? colors[Math.floor(Math.random() * colors.length)]
+                : args[0];
+        print("BACKGROUND UPDATED.");
+        return;
     }
 
     if (cmd === "color") {
         document.body.style.color = args[0] || "#00ff88";
-        return print("COLOR UPDATED.");
-    }
-
-    if (cmd === "background") {
-        const colors = ["red","blue","purple","pink","black","orange","green"];
-        document.body.style.background =
-            args[0] === "random"
-            ? colors[Math.floor(Math.random()*colors.length)]
-            : args[0] || "#080808";
-        return print("BACKGROUND UPDATED.");
+        print("COLOR UPDATED.");
+        return;
     }
 
     if (cmd === "screen") {
         const action = args[0];
 
-        if (action === "shake") {
-            simple.shake();
-            return;
-        }
-
-        if (action === "flip") document.body.style.transform = "scaleX(-1)";
-        else if (action === "rotate") document.body.style.transform = "rotate(180deg)";
-        else if (action === "blur") document.body.style.filter = "blur(4px)";
-        else if (action === "zoom") document.body.style.transform = "scale(1.2)";
-        else if (action === "normal") screenReset();
-        else return print("UNKNOWN SCREEN COMMAND", "error");
+        if (action === "normal") {
+            document.body.style.filter = "none";
+            document.body.style.transform = "none";
+        } else if (action === "rotate") {
+            document.body.style.transform = "rotate(180deg)";
+        } else if (action === "flip") {
+            document.body.style.transform = "scaleX(-1)";
+        } else if (action === "blur") {
+            document.body.style.filter = "blur(4px)";
+        } else if (action === "zoom") {
+            document.body.style.transform = "scale(1.2)";
+        } else return print("UNKNOWN SCREEN EFFECT");
 
         print("SCREEN EFFECT: " + action);
         return;
-    }
-
-    if (cmd === "countdown") {
-        const seconds = Math.min(300, Math.max(1, Number(args[0]) || 10));
-        clearInterval(countdownTimer);
-        let remaining = seconds;
-        print("COUNTDOWN: " + remaining);
-
-        countdownTimer = setInterval(() => {
-            remaining--;
-            print(remaining > 0 ? remaining : "TIME'S UP! ⏰");
-            if (remaining <= 0) clearInterval(countdownTimer);
-        }, 1000);
-        return;
-    }
-
-    if (cmd === "math" && args[0] === "random") {
-        return print(Math.floor(Math.random()*100000));
-    }
-
-    if (cmd === "chaos") {
-        chaos = !chaos;
-        if (chaos) spamEmotes(5);
-        else stopSpam();
-        return print("CHAOS: " + (chaos ? "ON" : "OFF"));
-    }
-
-    if (cmd === "ban" || cmd === "kick" || cmd === "mute" ||
-        cmd === "unban" || cmd === "unmute" || cmd === "warn") {
-        return print("SIMULATION: " + cmd.toUpperCase() + " " + (arg || "UNKNOWN USER"));
     }
 
     print("UNKNOWN COMMAND: " + raw, "error");
@@ -320,12 +344,12 @@ input.addEventListener("keydown", e => {
 
     if (e.key === "Tab") {
         e.preventDefault();
-        const match = Object.keys(simple).find(c =>
+        const match = Object.keys(commands).find(c =>
             c.startsWith(input.value.toLowerCase())
         );
         if (match) input.value = match;
     }
 });
 
-print("IDIOTHUB v3.0.0 INITIALIZED.");
-print("Type help to access the command database.");
+print("IDIOTHUB v4.0 INITIALIZED.");
+print("Type help to access commands.");
