@@ -353,3 +353,248 @@ input.addEventListener("keydown", e => {
 
 print("IDIOTHUB v4.0 INITIALIZED.");
 print("Type help to access commands.");
+
+
+// ==================================
+// IDIOTHUB V5 - CHAOS ENGINE
+// ==================================
+
+let chaosIntervals = [];
+let popupWindows = [];
+let soundContext = null;
+
+function chaosPrint(text) {
+    print(text);
+}
+
+function stopChaos() {
+    chaosIntervals.forEach(clearInterval);
+    chaosIntervals = [];
+    print("ALL CHAOS EFFECTS STOPPED.");
+}
+
+function confetti() {
+    const symbols = ["🎉","✨","💀","🔥","🎊","🤑"];
+
+    for (let i = 0; i < 80; i++) {
+        const el = document.createElement("div");
+        el.textContent = symbols[Math.floor(Math.random()*symbols.length)];
+
+        Object.assign(el.style, {
+            position: "fixed",
+            left: Math.random()*100 + "vw",
+            top: "-30px",
+            fontSize: Math.random()*25+15 + "px",
+            zIndex: "99999",
+            pointerEvents: "none"
+        });
+
+        document.body.appendChild(el);
+
+        el.animate([
+            {transform:"translateY(0) rotate(0deg)",opacity:1},
+            {transform:`translateY(${window.innerHeight+100}px) rotate(720deg)`,opacity:0}
+        ], {
+            duration: 2000 + Math.random()*2000,
+            easing:"linear"
+        }).onfinish = () => el.remove();
+    }
+}
+
+function soundBeep() {
+    try {
+        soundContext ||= new AudioContext();
+
+        const oscillator = soundContext.createOscillator();
+        const gain = soundContext.createGain();
+
+        oscillator.frequency.value = 600;
+        gain.gain.value = 0.05;
+
+        oscillator.connect(gain);
+        gain.connect(soundContext.destination);
+
+        oscillator.start();
+        oscillator.stop(soundContext.currentTime + 0.15);
+    } catch {
+        print("AUDIO UNAVAILABLE");
+    }
+}
+
+function popup(message) {
+    const box = document.createElement("div");
+
+    box.textContent = message;
+    Object.assign(box.style, {
+        position:"fixed",
+        left:Math.random()*60+"%",
+        top:Math.random()*60+"%",
+        background:"#171717",
+        color:"#00ff88",
+        padding:"20px",
+        border:"2px solid #00ff88",
+        zIndex:"99999",
+        fontFamily:"monospace",
+        boxShadow:"0 0 20px #00ff88"
+    });
+
+    document.body.appendChild(box);
+    popupWindows.push(box);
+}
+
+function closePopups() {
+    popupWindows.forEach(x => x.remove());
+    popupWindows = [];
+}
+
+function screenEffect(effect) {
+    const effects = {
+        melt: "blur(3px) saturate(3)",
+        glitch: "invert(1) hue-rotate(180deg)",
+        pixel: "contrast(3) saturate(3)",
+        blur: "blur(5px)",
+        invert: "invert(1)"
+    };
+
+    document.body.style.filter = effects[effect] || "none";
+    print("SCREEN EFFECT: " + effect);
+}
+
+function asciiArt() {
+    print(`
+██╗██████╗ ██╗ ██████╗
+██║██╔══██╗██║██╔═══██╗
+██║██║  ██║██║██║   ██║
+██║██║  ██║██║██║   ██║
+██║██████╔╝██║╚██████╔╝
+╚═╝╚═════╝ ╚═╝ ╚═════╝
+    `);
+}
+
+function chaosCommand(raw) {
+    const args = raw.trim().split(/\s+/);
+    const command = args[0];
+    const action = args[1];
+    const value = args.slice(2).join(" ");
+
+    if (command === "confetti") {
+        confetti();
+        return true;
+    }
+
+    if (command === "fireworks") {
+        confetti();
+        confetti();
+        return true;
+    }
+
+    if (command === "emote") {
+        if (action === "wall") {
+            for(let i=0;i<35;i++) {
+                print("💀😭🔥✨🗿💅👀🤡".repeat(5));
+            }
+            return true;
+        }
+
+        if (action === "flood") {
+            const id = setInterval(() => {
+                print(Array.from({length:20},randomEmoji).join(" "));
+            },100);
+
+            chaosIntervals.push(id);
+            return true;
+        }
+    }
+
+    if (command === "screen") {
+        if (action === "normal") {
+            screenReset();
+            return true;
+        }
+
+        screenEffect(action);
+        return true;
+    }
+
+    if (command === "windows" && action === "error") {
+        popup("⚠️ WINDOWS ERROR 404");
+        return true;
+    }
+
+    if (command === "popup") {
+        if (action === "create") popup(value || "IDIOTHUB POPUP 💀");
+        else if (action === "close") closePopups();
+        else if (action === "spam") {
+            for(let i=0;i<5;i++) popup("IDIOTHUB 💀");
+        }
+        return true;
+    }
+
+    if (command === "sound") {
+        if(action === "beep") soundBeep();
+        else if(action === "alarm") {
+            soundBeep();
+            const id = setInterval(soundBeep,700);
+            chaosIntervals.push(id);
+        }
+        else if(action === "stop") {
+            if(soundContext) soundContext.suspend();
+        }
+        return true;
+    }
+
+    if (command === "big") {
+        const el = document.createElement("div");
+        el.textContent = value || "IDIOTHUB";
+        el.style.fontSize = "35px";
+        el.style.fontWeight = "bold";
+        el.style.color = "#00ff88";
+        terminal.appendChild(el);
+        return true;
+    }
+
+    if (command === "ascii") {
+        asciiArt();
+        return true;
+    }
+
+    if (command === "system" && action === "overload") {
+        print("SIMULATING SYSTEM OVERLOAD...");
+        confetti();
+        screenEffect("glitch");
+        return true;
+    }
+
+    if (command === "reality" && action === "break") {
+        print("REALITY.EXE HAS STOPPED WORKING");
+        screenEffect("invert");
+        confetti();
+        return true;
+    }
+
+    if (command === "earthquake") {
+        simple.shake();
+        return true;
+    }
+
+    if (command === "chaos" && action === "stop") {
+        stopChaos();
+        closePopups();
+        screenReset();
+        return true;
+    }
+
+    return false;
+}
+
+// Intercept commands before the original executor.
+const previousExecute = execute;
+
+execute = function(raw) {
+    if (chaosCommand(raw)) return;
+    previousExecute(raw);
+};
+
+print("CHAOS ENGINE V5 LOADED.");
+print("Type help for basic commands.");
+
